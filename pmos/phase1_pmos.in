@@ -1,0 +1,47 @@
+go atlas
+
+# ---------- A. LINEAR (Vd = -0.05 V) ----------
+extract init infile="P_ID_VGS_005.log"
+extract name="Vt_gm_lin"   (xintercept(maxslope(curve(abs(v."gate"),abs(i."drain")))) - abs(ave(v."drain"))/2.0)
+extract name="Vt_cc_lin"   x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-7
+extract name="gm_max_lin"  slope(maxslope(curve(abs(v."gate"),abs(i."drain"))))
+extract name="SS_lin_maxslope" 1.0/slope(maxslope(curve(abs(v."gate"),log10(abs(i."drain")))))
+extract name="Vg_1e10_lin" x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-10
+extract name="Vg_1e9_lin"  x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-9
+extract name="SS_lin_mVdec" 1000*($"Vg_1e9_lin"-$"Vg_1e10_lin")
+extract name="Ioff_lin"    y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_lin"     y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=1.2
+
+# ---------- B. Vd = -0.5 V ----------
+extract init infile="P_ID_VGS_05.log"
+extract name="Vt_cc_05"    x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-7
+
+# ---------- C. SATURATION (Vd = -1.0 V) ----------
+extract init infile="P_ID_VGS_10.log"
+extract name="Vt_cc_sat"   x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-7
+extract name="gm_max_sat"  slope(maxslope(curve(abs(v."gate"),abs(i."drain"))))
+extract name="SS_sat_maxslope" 1.0/slope(maxslope(curve(abs(v."gate"),log10(abs(i."drain")))))
+extract name="Vg_1e10_sat" x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-10
+extract name="Vg_1e9_sat"  x.val from curve(abs(v."gate"),abs(i."drain")) where y.val=1e-9
+extract name="SS_sat_mVdec" 1000*($"Vg_1e9_sat"-$"Vg_1e10_sat")
+extract name="Ioff_sat"    y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_sat"     y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=1.2
+
+# ---------- D. DIBL (mV/V) ----------
+extract name="DIBL_1p0_mV_per_V" 1000*($"Vt_cc_lin"-$"Vt_cc_sat")/(1.0-0.05)
+extract name="DIBL_0p5_mV_per_V" 1000*($"Vt_cc_lin"-$"Vt_cc_05")/(0.5-0.05)
+extract name="DIBL_hi_mV_per_V"  1000*($"Vt_cc_05"-$"Vt_cc_sat")/(1.0-0.5)
+
+# ---------- E. r_o (Vg = -1.2 V) ----------
+extract init infile="P_ID_VDS_12.log"
+extract name="Id_vg12_vd10" y.val from curve(abs(v."drain"),abs(i."drain")) where x.val=1.0
+extract name="Id_vg12_vd12" y.val from curve(abs(v."drain"),abs(i."drain")) where x.val=1.2
+extract name="ro_vg12_Ohm_um" (1.2-1.0)/($"Id_vg12_vd12"-$"Id_vg12_vd10")
+
+# ---------- F. r_o (Vg = -0.8 V) ----------
+extract init infile="P_ID_VDS_08.log"
+extract name="Id_vg08_vd08" y.val from curve(abs(v."drain"),abs(i."drain")) where x.val=0.8
+extract name="Id_vg08_vd12" y.val from curve(abs(v."drain"),abs(i."drain")) where x.val=1.2
+extract name="ro_vg08_Ohm_um" (1.2-0.8)/($"Id_vg08_vd12"-$"Id_vg08_vd08")
+
+quit

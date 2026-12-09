@@ -1,0 +1,40 @@
+go atlas
+mesh infile=PMOS_FABRICATED.str
+
+contact name=gate p.poly
+interface qf=3e10
+models cvt srh bgn print temp=300
+method newton trap maxtraps=10
+output con.band val.band e.field j.electron j.hole
+
+# A. EQUILIBRIUM
+solve init
+save outf=P2_A_equil.str
+
+# B. OFF-STATE (Vg = 0, Vd = -1.0)
+solve name=drain vdrain=-0.25 vstep=-0.25 vfinal=-1.0
+save outf=P2_B_off_vd10.str
+
+# C-F. Vd = -0.05, gate ramp, tarpor Vd ramp
+solve init
+solve vdrain=-0.05
+
+solve vgate=-0.2
+save outf=P2_C_weak_vg02.str
+
+solve vgate=-0.4
+save outf=P2_D_nearVt_vg04.str
+
+solve name=gate vgate=-0.6 vstep=-0.2 vfinal=-1.2
+save outf=P2_E_linear_vg12_vd005.str
+
+solve name=drain vdrain=-0.2 vstep=-0.2 vfinal=-1.0
+save outf=P2_F_sat_vg12_vd10.str
+
+# G. PINCH-OFF (Vg = -0.8, Vd = -1.0)
+solve init
+solve name=gate vgate=0.0 vstep=-0.2 vfinal=-0.8
+solve name=drain vdrain=0.0 vstep=-0.2 vfinal=-1.0
+save outf=P2_G_pinchoff_vg08_vd10.str
+
+quit

@@ -1,0 +1,139 @@
+go athena
+
+# ---------- 1. MESH ----------
+line x loc=0.00 spac=0.05
+line x loc=0.25 spac=0.02
+line x loc=0.50 spac=0.01
+line x loc=0.75 spac=0.02
+line x loc=1.00 spac=0.02
+line x loc=1.25 spac=0.02
+line x loc=1.50 spac=0.01
+line x loc=1.75 spac=0.02
+line x loc=2.00 spac=0.05
+
+line y loc=0.00 spac=0.005
+line y loc=0.05 spac=0.005
+line y loc=0.10 spac=0.01
+line y loc=0.20 spac=0.02
+line y loc=0.50 spac=0.05
+line y loc=1.00 spac=0.10
+
+# ---------- 2. WAFER (n-type) ----------
+init silicon orientation=100 c.phos=1e16 two.d space.mult=1
+method fermi compress
+
+# ---------- 3. SACRIFICIAL OXIDE + STRIP ----------
+diffuse time=10 temp=900 dryo2 press=1.0
+etch oxide all
+
+# ---------- 4. GATE OXIDE ----------
+diffuse time=10 temp=900 dryo2 press=1.0
+extract name="gateox" thickness material="SiO~2" mat.occno=1 x.val=1.0
+
+# ---------- 5. Vt-ADJUST IMPLANT (phosphorus) ----------
+# dose tune koro n1dvt dekhe. Beshi dose = Vt aro negative
+implant phosphor dose=2e12 energy=30 tilt=7 rotation=30
+
+# ---------- 6. POLY GATE ----------
+deposit polysilicon thick=0.20 divisions=10
+etch polysilicon left  p1.x=0.50
+etch polysilicon right p1.x=1.50
+
+# ---------- 7. S/D IMPLANT (boron) + ANNEAL ----------
+implant boron dose=5e15 energy=15 tilt=7 rotation=30
+diffuse time=10 temp=950 nitro press=1.0
+
+# ---------- 8. PROCESS EXTRACTS ----------
+extract name="xj_sd"   xj material="Silicon" mat.occno=1 x.val=0.25 junc.occno=1
+extract name="surf_ch" surf.conc impurity="Net Doping" material="Silicon" mat.occno=1 x.val=1.0
+extract name="n1dvt"   1dvt ptype qss=3e10 x.val=1.0
+
+# ---------- 9. CONTACT WINDOW + ALUMINUM ----------
+etch oxide left  p1.x=0.50
+etch oxide right p1.x=1.50
+
+deposit alum thick=0.05 divisions=3
+
+etch alum start x=0.2 y=-1.0
+etch cont  x=0.2 y=1.0
+etch cont  x=1.8 y=1.0
+etch done  x=1.8 y=-1.0
+
+# ---------- 10. ELECTRODES ----------
+electrode name=source x=0.1
+electrode name=drain  x=1.9
+electrode name=gate   x=1.0
+electrode name=substrate backside
+
+structure outfile=PMOS_FABRICATED.str
+tonyplot PMOS_FABRICATED.str
+
+
+go atlas
+mesh infile=PMOS_FABRICATED.str
+
+contact name=gate p.poly
+interface qf=3e10
+models cvt srh bgn print temp=300
+method newton trap maxtraps=10
+output con.band val.band e.field j.electron j.hole
+
+solve init
+save outf=PMOS_EQUILIBRIUM.str
+
+# ---------- ID-VGS, Vd = -0.05 ----------
+solve init
+solve vdrain=-0.05
+log outf=P_ID_VGS_005.log
+solve name=gate vgate=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+extract init infile="P_ID_VGS_005.log"
+extract name="Vt_lin"  (xintercept(maxslope(curve(abs(v."gate"),abs(i."drain")))) - abs(ave(v."drain"))/2.0)
+extract name="Ioff_Vg0" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_Vg12" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=1.2
+
+# ---------- ID-VGS, Vd = -0.5 ----------
+solve init
+solve name=drain vdrain=-0.1 vstep=-0.1 vfinal=-0.5
+log outf=P_ID_VGS_05.log
+solve name=gate vgate=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+# ---------- ID-VGS, Vd = -1.0 ----------
+solve init
+solve name=drain vdrain=-0.2 vstep=-0.2 vfinal=-1.0
+log outf=P_ID_VGS_10.log
+solve name=gate vgate=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+# ---------- ID-VDS, Vg = -0.4 / -0.8 / -1.2 ----------
+solve init
+solve name=gate vgate=0.0 vstep=-0.2 vfinal=-0.4
+log outf=P_ID_VDS_04.log
+solve name=drain vdrain=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+solve init
+solve name=gate vgate=0.0 vstep=-0.2 vfinal=-0.8
+log outf=P_ID_VDS_08.log
+solve name=drain vdrain=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+solve init
+solve name=gate vgate=0.0 vstep=-0.2 vfinal=-1.2
+log outf=P_ID_VDS_12.log
+solve name=drain vdrain=0.0 vstep=-0.05 vfinal=-1.2
+log off
+
+# ---------- ON STATE (Vg = -1.2, Vd = -1.0) ----------
+solve init
+solve name=gate vgate=0.0 vstep=-0.2 vfinal=-1.2
+solve name=drain vdrain=0.0 vstep=-0.1 vfinal=-1.0
+save outf=PMOS_ON_STATE.str
+
+tonyplot -overlay P_ID_VGS_005.log P_ID_VGS_05.log P_ID_VGS_10.log
+tonyplot -overlay P_ID_VDS_04.log P_ID_VDS_08.log P_ID_VDS_12.log
+tonyplot PMOS_ON_STATE.str
+
+quit

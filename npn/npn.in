@@ -1,0 +1,190 @@
+set yd=10
+set na=2e16
+set ne=1e19
+set nc=1e16
+
+go atlas
+
+title Lateral Silicon NPN BJT - High Current Version (v2, corrected)
+
+# =====================================================
+# 1. MESH DEFINITION
+# Emitter 0-3.0 | Base 3.0-4.0 | Collector 4.0-10 (um)
+# =====================================================
+
+mesh space.mult=1.0
+
+x.mesh loc=0.0   spac=0.10
+x.mesh loc=2.8   spac=0.05
+x.mesh loc=2.95  spac=0.01
+x.mesh loc=3.0   spac=0.005
+x.mesh loc=3.05  spac=0.01
+x.mesh loc=3.3   spac=0.02
+x.mesh loc=3.7   spac=0.02
+x.mesh loc=3.95  spac=0.01
+x.mesh loc=4.0   spac=0.005
+x.mesh loc=4.05  spac=0.01
+x.mesh loc=4.2   spac=0.05
+x.mesh loc=9.8   spac=0.05
+x.mesh loc=10.0  spac=0.10
+
+y.mesh loc=0.0   spac=0.02
+y.mesh loc=0.1   spac=0.02
+y.mesh loc=0.5   spac=0.05
+y.mesh loc=1.0   spac=0.10
+y.mesh loc=$"yd" spac=0.5
+
+# =====================================================
+# 2. REGION
+# =====================================================
+
+region num=1 material=silicon
+
+# =====================================================
+# 3. ELECTRODES
+# =====================================================
+
+electrode name=emitter   x.min=0.0  x.max=0.0  y.min=0.0 y.max=$"yd"
+electrode name=collector x.min=10.0 x.max=10.0 y.min=0.0 y.max=$"yd"
+electrode name=base      x.min=3.3  x.max=3.7  y.min=0.0 y.max=0.0
+
+# =====================================================
+# 4. DOPING
+# =====================================================
+
+doping uniform n.type conc=$"ne" x.min=0.0 x.max=3.0  y.min=0.0 y.max=$"yd"
+doping uniform p.type conc=$"na" x.min=3.0 x.max=4.0  y.min=0.0 y.max=$"yd"
+doping uniform n.type conc=$"nc" x.min=4.0 x.max=10.0 y.min=0.0 y.max=$"yd"
+
+# =====================================================
+# 5. MODELS & NUMERICAL METHOD
+# =====================================================
+
+models conmob fldmob srh auger bgn print
+method newton trap itlimit=50 maxtraps=10
+
+# =====================================================
+# 6. EQUILIBRIUM
+# =====================================================
+
+solve init
+save outf=npn2_equilibrium.str
+tonyplot npn2_equilibrium.str
+
+# =====================================================
+# 7. INPUT CHARACTERISTICS (Vce = 2 V)
+# Vbe sweep: 0.01 V step, exact multiples
+# =====================================================
+
+solve init
+solve vcollector=0.5 vstep=0.5 vfinal=2.0 name=collector
+
+log outf=npn2_input.log
+solve vbase=0.0
+solve vbase=0.01 vstep=0.01 vfinal=0.70 name=base
+log off
+
+save outf=npn2_input_final.str
+
+extract init inf="npn2_input.log"
+extract name="IC_at_VBE_055" y.val from curve(v."base",abs(i."collector")) where x.val=0.55
+extract name="IB_at_VBE_055" y.val from curve(v."base",abs(i."base")) where x.val=0.55
+extract name="IC_at_VBE_060" y.val from curve(v."base",abs(i."collector")) where x.val=0.60
+extract name="IB_at_VBE_060" y.val from curve(v."base",abs(i."base")) where x.val=0.60
+
+tonyplot npn2_input.log
+
+# =====================================================
+# 8. GUMMEL PLOT (Vce = 2 V)
+# =====================================================
+
+solve init
+solve vcollector=0.5 vstep=0.5 vfinal=2.0 name=collector
+
+log outf=npn2_gummel.log
+solve vbase=0.0
+solve vbase=0.01 vstep=0.01 vfinal=0.80 name=base
+log off
+
+tonyplot npn2_gummel.log
+
+# =====================================================
+# 9. OUTPUT CHARACTERISTICS, Vbe = 0.55 V
+# Sweep to last 0.1-multiple, then exact single solve
+# =====================================================
+
+solve init
+solve vbase=0.1 vstep=0.1 vfinal=0.5 name=base
+solve vbase=0.55
+solve vcollector=0.0
+
+log outf=npn2_out1.log
+solve vcollector=0.02 vstep=0.02 vfinal=1.0 name=collector
+solve vcollector=1.1 vstep=0.1 vfinal=5.0 name=collector
+log off
+
+save outf=npn2_vbe055.str
+
+extract init inf="npn2_out1.log"
+extract name="VBE_out1" max(curve(v."collector",v."base"))
+
+# =====================================================
+# 10. OUTPUT CHARACTERISTICS, Vbe = 0.60 V
+# =====================================================
+
+solve init
+solve vbase=0.1 vstep=0.1 vfinal=0.5 name=base
+solve vbase=0.60
+solve vcollector=0.0
+
+log outf=npn2_out2.log
+solve vcollector=0.02 vstep=0.02 vfinal=1.0 name=collector
+solve vcollector=1.1 vstep=0.1 vfinal=5.0 name=collector
+log off
+
+save outf=npn2_vbe060.str
+
+extract init inf="npn2_out2.log"
+extract name="VBE_out2" max(curve(v."collector",v."base"))
+
+# =====================================================
+# 11. OUTPUT CHARACTERISTICS, Vbe = 0.65 V
+# =====================================================
+
+solve init
+solve vbase=0.1 vstep=0.1 vfinal=0.6 name=base
+solve vbase=0.65
+solve vcollector=0.0
+
+log outf=npn2_out3.log
+solve vcollector=0.02 vstep=0.02 vfinal=1.0 name=collector
+solve vcollector=1.1 vstep=0.1 vfinal=5.0 name=collector
+log off
+
+save outf=npn2_vbe065.str
+
+extract init inf="npn2_out3.log"
+extract name="VBE_out3" max(curve(v."collector",v."base"))
+
+# =====================================================
+# 12. OVERLAYS
+# =====================================================
+
+# v2 output family (Y axis ke log scale koro)
+tonyplot -overlay npn2_out1.log npn2_out2.log npn2_out3.log
+
+
+# =====================================================
+# 13. CARRIER / FIELD ANALYSIS (Vce = 2 V, Vbe = 0.65 V)
+# =====================================================
+
+solve init
+solve vcollector=0.5 vstep=0.5 vfinal=2.0 name=collector
+solve vbase=0.1 vstep=0.1 vfinal=0.6 name=base
+solve vbase=0.65
+
+output con.band val.band e.field charge j.electron j.hole
+save outf=npn2_physics.str
+tonyplot npn2_physics.str
+
+quit

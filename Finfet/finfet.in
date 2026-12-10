@@ -1,0 +1,168 @@
+go atlas
+
+# =====================================================================
+#  FULL CUSTOM n-FinFET  -  ATLAS 3D  (SOI, tri-gate, units = um)
+# ---------------------------------------------------------------------
+#  Lg   = 20 nm      Wfin = 8 nm       Hfin = 30 nm
+#  IL   = 0.5 nm SiO2 + 1.5 nm HfO2  (EOT ~ 0.77 nm)
+#  Lsp  = 8 nm Si3N4 spacer (each side)
+#  S/D  = 1e20 deep + 5e19 extension (2 nm gate overlap)
+#  BOX  = 20 nm,  Weff = Wfin + 2*Hfin = 0.068 um
+#
+#  x = channel (S->D)   y = vertical (y=0 gate top, niche positive)
+#  z = fin width
+#
+#  x  : 0 | S deep 0-0.030 | spacer 0.030-0.038 | gate 0.038-0.058
+#         | spacer 0.058-0.066 | D deep 0.066-0.096
+#  y  : gate metal 0-0.010 | HfO2 0.010-0.0115 | IL 0.0115-0.012
+#         | fin 0.012-0.042 | BOX 0.042-0.062
+#  z  : metal 0-0.010 | HfO2 0.010-0.0115 | IL 0.0115-0.012
+#         | fin 0.012-0.020 | IL 0.020-0.0205 | HfO2 0.0205-0.022
+#         | metal 0.022-0.032
+# =====================================================================
+
+mesh three.d
+
+# ---------- 1. MESH ----------
+x.mesh loc=0.000 spac=0.006
+x.mesh loc=0.030 spac=0.003
+x.mesh loc=0.038 spac=0.0015
+x.mesh loc=0.048 spac=0.0025
+x.mesh loc=0.058 spac=0.0015
+x.mesh loc=0.066 spac=0.003
+x.mesh loc=0.096 spac=0.006
+
+y.mesh loc=0.000  spac=0.004
+y.mesh loc=0.010  spac=0.0005
+y.mesh loc=0.0115 spac=0.00025
+y.mesh loc=0.012  spac=0.0005
+y.mesh loc=0.027  spac=0.0015
+y.mesh loc=0.042  spac=0.0007
+y.mesh loc=0.062  spac=0.008
+
+z.mesh loc=0.000  spac=0.004
+z.mesh loc=0.010  spac=0.0005
+z.mesh loc=0.0115 spac=0.00025
+z.mesh loc=0.012  spac=0.0005
+z.mesh loc=0.016  spac=0.0010
+z.mesh loc=0.020  spac=0.0005
+z.mesh loc=0.0205 spac=0.00025
+z.mesh loc=0.022  spac=0.0005
+z.mesh loc=0.032  spac=0.004
+
+# ---------- 2. REGIONS (porer region age er upor overwrite kore) ----------
+# 1 : poora domain oxide (BOX + fill)
+region number=1 material=SiO2
+
+# 2,3 : Si3N4 spacer (source side, drain side)
+region number=2 material=Si3N4 x.min=0.030 x.max=0.038 y.min=0.000 y.max=0.042 z.min=0.000 z.max=0.032
+region number=3 material=Si3N4 x.min=0.058 x.max=0.066 y.min=0.000 y.max=0.042 z.min=0.000 z.max=0.032
+
+# 4 : HfO2 high-k (gate region e, fin er chaardike)
+region number=4 material=HfO2 x.min=0.038 x.max=0.058 y.min=0.0100 y.max=0.042 z.min=0.0100 z.max=0.0220
+
+# 5 : interfacial SiO2 layer (HfO2 er bhitore, fin er pashe)
+region number=5 material=SiO2 x.min=0.038 x.max=0.058 y.min=0.0115 y.max=0.042 z.min=0.0115 z.max=0.0205
+
+# 6 : silicon fin (S + channel + D). Last e paint hoy tai IL/HfO2 sudhu fin er baire thake
+region number=6 material=Silicon x.min=0.000 x.max=0.096 y.min=0.012 y.max=0.042 z.min=0.012 z.max=0.020
+
+# ---------- 3. ELECTRODES ----------
+electrode name=source x.min=0.000 x.max=0.000 y.min=0.012 y.max=0.042 z.min=0.012 z.max=0.020
+electrode name=drain  x.min=0.096 x.max=0.096 y.min=0.012 y.max=0.042 z.min=0.012 z.max=0.020
+
+# gate: top + left + right (same name = ek contact)
+electrode name=gate x.min=0.038 x.max=0.058 y.min=0.000 y.max=0.010 z.min=0.010 z.max=0.022
+electrode name=gate x.min=0.038 x.max=0.058 y.min=0.000 y.max=0.042 z.min=0.000 z.max=0.010
+electrode name=gate x.min=0.038 x.max=0.058 y.min=0.000 y.max=0.042 z.min=0.022 z.max=0.032
+
+# ---------- 4. DOPING ----------
+# channel (lightly doped p-type)
+doping uniform p.type conc=1e15 region=6
+# source: deep + extension
+doping uniform n.type conc=1e20 region=6 x.min=0.000 x.max=0.030
+doping uniform n.type conc=5e19 region=6 x.min=0.030 x.max=0.040
+# drain: extension + deep
+doping uniform n.type conc=5e19 region=6 x.min=0.056 x.max=0.066
+doping uniform n.type conc=1e20 region=6 x.min=0.066 x.max=0.096
+
+# ---------- 5. MATERIAL, CONTACT, MODELS ----------
+material material=HfO2 permittivity=22
+# Vt tune korar jonno workfunction bodlao (4.5 - 4.9 eV)
+contact name=gate workfunction=4.7
+
+models conmob fldmob srh auger bgn fermi print temp=300
+# ---- Optional quantum (density-gradient): prothome base run thik hole nicher line uncomment ----
+# models conmob fldmob srh auger bgn fermi n.dgn p.dgp print temp=300
+
+method newton trap maxtraps=10
+output con.band val.band e.field j.electron j.hole
+
+solve init
+save outf=FINFET_CUSTOM_EQ.str
+# tonyplot3d FINFET_CUSTOM_EQ.str
+
+# ---------- 6. ID-VGS, Vd = 0.05 V (linear) ----------
+solve init
+solve vdrain=0.05
+log outf=FINC_IDVG_LIN.log
+solve name=gate vgate=0.0 vstep=0.05 vfinal=0.7
+log off
+
+extract init infile="FINC_IDVG_LIN.log"
+extract name="Vt_lin"   (xintercept(maxslope(curve(abs(v."gate"),abs(i."drain")))) - abs(ave(v."drain"))/2.0)
+extract name="Ioff_lin" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_lin"  y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.7
+extract name="SS_lin"   1.0/slope(maxslope(curve(abs(v."gate"),log10(abs(i."drain")))))
+extract name="gm_max"   slope(maxslope(curve(abs(v."gate"),abs(i."drain"))))
+
+# ---------- 7. ID-VGS, Vd = 0.7 V (saturation) ----------
+solve init
+solve name=drain vdrain=0.1 vstep=0.1 vfinal=0.7
+log outf=FINC_IDVG_SAT.log
+solve name=gate vgate=0.0 vstep=0.05 vfinal=0.7
+log off
+
+extract init infile="FINC_IDVG_SAT.log"
+extract name="Vt_sat"   (xintercept(maxslope(curve(abs(v."gate"),abs(i."drain")))) - abs(ave(v."drain"))/2.0)
+extract name="Ioff_sat" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_sat"  y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.7
+extract name="SS_sat"   1.0/slope(maxslope(curve(abs(v."gate"),log10(abs(i."drain")))))
+# DIBL (mV/V) = (Vt_lin - Vt_sat)/(0.7-0.05) * 1000  -> output theke hishab koro
+
+# ---------- 8. ID-VDS, Vg = 0.3 / 0.5 / 0.7 ----------
+solve init
+solve name=gate vgate=0.0 vstep=0.1 vfinal=0.3
+log outf=FINC_IDVD_03.log
+solve name=drain vdrain=0.0 vstep=0.05 vfinal=0.7
+log off
+
+solve init
+solve name=gate vgate=0.0 vstep=0.1 vfinal=0.5
+log outf=FINC_IDVD_05.log
+solve name=drain vdrain=0.0 vstep=0.05 vfinal=0.7
+log off
+
+solve init
+solve name=gate vgate=0.0 vstep=0.1 vfinal=0.7
+log outf=FINC_IDVD_07.log
+solve name=drain vdrain=0.0 vstep=0.05 vfinal=0.7
+log off
+
+# ---------- 9. ON STATE (Vg = 0.7, Vd = 0.7) ----------
+solve init
+solve name=gate vgate=0.0 vstep=0.1 vfinal=0.7
+solve name=drain vdrain=0.0 vstep=0.1 vfinal=0.7
+save outf=FINFET_CUSTOM_ON.str
+
+# ---------- 10. OFF STATE (Vg = 0, Vd = 0.7) ----------
+solve init
+solve name=drain vdrain=0.0 vstep=0.1 vfinal=0.7
+save outf=FINFET_CUSTOM_OFF.str
+
+tonyplot -overlay FINC_IDVG_LIN.log FINC_IDVG_SAT.log
+tonyplot -overlay FINC_IDVD_03.log FINC_IDVD_05.log FINC_IDVD_07.log
+tonyplot3d FINFET_CUSTOM_ON.str
+tonyplot3d FINFET_CUSTOM_OFF.str
+
+quit

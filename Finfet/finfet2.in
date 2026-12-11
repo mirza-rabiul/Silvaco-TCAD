@@ -1,0 +1,138 @@
+go atlas
+
+title FinFET Matching Reference Geometry (Lg=20nm, Wfin=8nm, Hfin=24nm, tox=2nm)
+
+# =====================================================================
+# 1. 3D MESH
+# =====================================================================
+mesh three.d
+
+x.mesh loc=0.000 spac=0.004
+x.mesh loc=0.014 spac=0.0015
+x.mesh loc=0.018 spac=0.001
+x.mesh loc=0.020 spac=0.001
+x.mesh loc=0.024 spac=0.001
+x.mesh loc=0.028 spac=0.001
+x.mesh loc=0.030 spac=0.001
+x.mesh loc=0.034 spac=0.0015
+x.mesh loc=0.048 spac=0.004
+
+y.mesh loc=0.002 spac=0.001
+y.mesh loc=0.006 spac=0.001
+y.mesh loc=0.008 spac=0.001
+y.mesh loc=0.020 spac=0.003
+y.mesh loc=0.032 spac=0.0015
+y.mesh loc=0.044 spac=0.002
+y.mesh loc=0.052 spac=0.002
+
+z.mesh loc=0.000 spac=0.004
+z.mesh loc=0.018 spac=0.002
+z.mesh loc=0.020 spac=0.0015
+z.mesh loc=0.030 spac=0.002
+z.mesh loc=0.040 spac=0.0015
+z.mesh loc=0.042 spac=0.002
+z.mesh loc=0.060 spac=0.004
+
+# =====================================================================
+# 2. REGIONS (Buried Oxide, Si Fin, Gate Oxide t_ox1, Solid Gate & Substrate)
+# =====================================================================
+# Bottom Silicon Substrate (y = 0.044 to 0.052 um)
+region num=1 material=Silicon x.min=0.000 x.max=0.048 y.min=0.044 y.max=0.052 z.min=0.000 z.max=0.060
+
+# Buried Oxide t_ox2 (y = 0.032 to 0.044 um -> 12nm)
+region num=2 material=Oxide   x.min=0.000 x.max=0.048 y.min=0.032 y.max=0.044 z.min=0.000 z.max=0.060
+
+# Silicon Fin (y = 0.008 to 0.032 um -> 24nm height; x = 0.020 to 0.028 um -> 8nm width)
+region num=3 material=Silicon x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.000 z.max=0.060
+
+# Gate Oxide t_ox1 (2nm on top y=0.006..0.008 and 2nm on both sidewalls x=0.018..0.020, 0.028..0.030)
+region num=4 material=Oxide   x.min=0.018 x.max=0.030 y.min=0.006 y.max=0.008 z.min=0.020 z.max=0.040
+region num=5 material=Oxide   x.min=0.018 x.max=0.020 y.min=0.008 y.max=0.032 z.min=0.020 z.max=0.040
+region num=6 material=Oxide   x.min=0.028 x.max=0.030 y.min=0.008 y.max=0.032 z.min=0.020 z.max=0.040
+
+# Solid Gate Conductor wrapping top and sidewalls over Oxide (Lg = 20nm: z = 0.020 to 0.040)
+region num=7 material=Aluminum x.min=0.014 x.max=0.034 y.min=0.002 y.max=0.006 z.min=0.020 z.max=0.040
+region num=8 material=Aluminum x.min=0.014 x.max=0.018 y.min=0.006 y.max=0.032 z.min=0.020 z.max=0.040
+region num=9 material=Aluminum x.min=0.030 x.max=0.034 y.min=0.006 y.max=0.032 z.min=0.020 z.max=0.040
+
+# =====================================================================
+# 3. ELECTRODES
+# =====================================================================
+electrode name=source    x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.000 z.max=0.000
+electrode name=drain     x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.060 z.max=0.060
+electrode name=substrate x.min=0.000 x.max=0.048 y.min=0.052 y.max=0.052 z.min=0.000 z.max=0.060
+
+electrode name=gate x.min=0.014 x.max=0.034 y.min=0.002 y.max=0.006 z.min=0.020 z.max=0.040
+electrode name=gate x.min=0.014 x.max=0.018 y.min=0.006 y.max=0.032 z.min=0.020 z.max=0.040
+electrode name=gate x.min=0.030 x.max=0.034 y.min=0.006 y.max=0.032 z.min=0.020 z.max=0.040
+
+# =====================================================================
+# 4. DOPING PROFILE
+# =====================================================================
+doping uniform p.type conc=5e15 region=3
+doping uniform p.type conc=5e16 region=1
+
+doping uniform n.type conc=1e20 x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.000 z.max=0.018
+doping gaussian n.type conc=1e20 char=0.002 x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.018 z.max=0.018 dir=z
+
+doping uniform n.type conc=1e20 x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.042 z.max=0.060
+doping gaussian n.type conc=1e20 char=0.002 x.min=0.020 x.max=0.028 y.min=0.008 y.max=0.032 z.min=0.042 z.max=0.042 dir=z
+
+# =====================================================================
+# 5. MODELS & SOLVER
+# =====================================================================
+contact name=gate workfunction=4.65
+interface qf=1e10
+
+models conmob fldmob srh print temp=300
+method newton trap maxtraps=20 itlimit=50
+
+solve init
+save outf=finfet_diagram_eq.str
+
+# =====================================================================
+# 6. ID-VGS & ID-VDS SWEEPS
+# =====================================================================
+solve init
+solve vdrain=0.05
+
+log outf=finfet_diag_idvgs_lin.log
+solve vgate=0.0 vstep=0.05 vfinal=1.0 name=gate
+log off
+
+solve init
+solve name=drain vdrain=0.1 vstep=0.1 vfinal=0.8
+
+log outf=finfet_diag_idvgs_sat.log
+solve vgate=0.0 vstep=0.05 vfinal=1.0 name=gate
+log off
+
+solve init
+solve name=gate vgate=0.1 vstep=0.1 vfinal=0.4
+log outf=finfet_diag_idvds_04.log
+solve vdrain=0.02 vstep=0.04 vfinal=1.0 name=drain
+log off
+
+solve init
+solve name=gate vgate=0.1 vstep=0.1 vfinal=0.7
+log outf=finfet_diag_idvds_07.log
+solve vdrain=0.02 vstep=0.04 vfinal=1.0 name=drain
+log off
+
+solve init
+solve name=gate vgate=0.2 vstep=0.2 vfinal=1.0
+log outf=finfet_diag_idvds_10.log
+solve vdrain=0.02 vstep=0.04 vfinal=1.0 name=drain
+log off
+
+solve init
+solve name=gate vgate=0.1 vstep=0.1 vfinal=1.0
+solve vdrain=0.1 vstep=0.1 vfinal=0.8
+save outf=finfet_diagram_on.str
+
+tonyplot3d finfet_diagram_eq.str
+tonyplot3d finfet_diagram_on.str
+tonyplot -overlay finfet_diag_idvgs_lin.log finfet_diag_idvgs_sat.log
+tonyplot -overlay finfet_diag_idvds_04.log finfet_diag_idvds_07.log finfet_diag_idvds_10.log
+
+quit

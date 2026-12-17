@@ -1,0 +1,199 @@
+go atlas
+
+title 3-Stack Horizontally Oriented Nanosheet GAAFET (Lg=16nm, Wsheet=16nm, Tsheet=5nm)
+
+# =====================================================================
+# 1. 3D MESH DEFINITION
+# X: Width direction (0.000 to 0.036 um; Nanosheet: 0.010 to 0.026 -> Wsheet = 16nm)
+# Y: Vertical Stack (0.000 to 0.056 um; 3 Stacked Nanosheets + STI + Substrate)
+# Z: Channel Length (0.000 to 0.060 um; Gate: 0.022 to 0.038 -> Lg = 16nm)
+# =====================================================================
+mesh three.d
+
+x.mesh loc=0.000 spac=0.003
+x.mesh loc=0.006 spac=0.0015
+x.mesh loc=0.008 spac=0.001
+x.mesh loc=0.010 spac=0.001
+x.mesh loc=0.018 spac=0.002
+x.mesh loc=0.026 spac=0.001
+x.mesh loc=0.028 spac=0.001
+x.mesh loc=0.030 spac=0.0015
+x.mesh loc=0.036 spac=0.003
+
+# Vertical stack (Top to Bottom)
+y.mesh loc=0.000 spac=0.002
+y.mesh loc=0.004 spac=0.001
+y.mesh loc=0.006 spac=0.0008
+y.mesh loc=0.011 spac=0.0008
+y.mesh loc=0.013 spac=0.0008
+y.mesh loc=0.015 spac=0.0008
+y.mesh loc=0.017 spac=0.0008
+y.mesh loc=0.022 spac=0.0008
+y.mesh loc=0.024 spac=0.0008
+y.mesh loc=0.026 spac=0.0008
+y.mesh loc=0.028 spac=0.0008
+y.mesh loc=0.033 spac=0.0008
+y.mesh loc=0.035 spac=0.001
+y.mesh loc=0.038 spac=0.0015
+y.mesh loc=0.044 spac=0.003
+y.mesh loc=0.056 spac=0.005
+
+# Channel length (Source -> Gate -> Drain)
+z.mesh loc=0.000 spac=0.004
+z.mesh loc=0.018 spac=0.002
+z.mesh loc=0.020 spac=0.0012
+z.mesh loc=0.022 spac=0.001
+z.mesh loc=0.030 spac=0.002
+z.mesh loc=0.038 spac=0.001
+z.mesh loc=0.040 spac=0.0012
+z.mesh loc=0.042 spac=0.002
+z.mesh loc=0.060 spac=0.004
+
+# =====================================================================
+# 2. REGIONS (Vacuum top, STI Oxide base, HfO2 Gate Dielectric, 3 Silicon Nanosheets, Si Substrate)
+# =====================================================================
+# Upper surrounding: Vacuum (keeps the 3 nanosheets visibly suspended outside the gate)
+region num=1 material=Vacuum x.min=0.000 x.max=0.036 y.min=0.000 y.max=0.038 z.min=0.000 z.max=0.060
+
+# STI Isolation Oxide Layer at the base (y = 0.038 to 0.046 um)
+region num=2 material=Oxide  x.min=0.000 x.max=0.036 y.min=0.038 y.max=0.046 z.min=0.000 z.max=0.060
+
+# Bulk Silicon Substrate at the bottom (y = 0.046 to 0.056 um)
+region num=3 material=Silicon x.min=0.000 x.max=0.036 y.min=0.046 y.max=0.056 z.min=0.000 z.max=0.060
+
+# High-k Gate Dielectric (HfO2, 2nm thick around all 3 sheets inside gate region z=0.022..0.038)
+region num=4 material=HfO2 x.min=0.008 x.max=0.028 y.min=0.004 y.max=0.035 z.min=0.022 z.max=0.038
+
+# 3 Stacked Silicon Nanosheets (Wsheet = 16nm [x=0.010..0.026], Tsheet = 5nm each)
+region num=5 material=Silicon x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.011 z.min=0.000 z.max=0.060
+region num=6 material=Silicon x.min=0.010 x.max=0.026 y.min=0.017 y.max=0.022 z.min=0.000 z.max=0.060
+region num=7 material=Silicon x.min=0.010 x.max=0.026 y.min=0.028 y.max=0.033 z.min=0.000 z.max=0.060
+
+# =====================================================================
+# 3. ELECTRODES (Common Source, Common Drain, Substrate, and Gate-All-Around)
+# =====================================================================
+# Common Source (connecting all 3 sheets at z = 0.000)
+electrode name=source x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.011 z.min=0.000 z.max=0.000
+electrode name=source x.min=0.010 x.max=0.026 y.min=0.017 y.max=0.022 z.min=0.000 z.max=0.000
+electrode name=source x.min=0.010 x.max=0.026 y.min=0.028 y.max=0.033 z.min=0.000 z.max=0.000
+
+# Common Drain (connecting all 3 sheets at z = 0.060)
+electrode name=drain  x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.011 z.min=0.060 z.max=0.060
+electrode name=drain  x.min=0.010 x.max=0.026 y.min=0.017 y.max=0.022 z.min=0.060 z.max=0.060
+electrode name=drain  x.min=0.010 x.max=0.026 y.min=0.028 y.max=0.033 z.min=0.060 z.max=0.060
+
+# Substrate Contact
+electrode name=substrate x.min=0.000 x.max=0.036 y.min=0.056 y.max=0.056 z.min=0.000 z.max=0.060
+
+# Gate-All-Around (GAA) Metal Gate (z = 0.022 to 0.038 um, wrapping top, bottom, sides, and spaces between sheets)
+electrode name=gate x.min=0.006 x.max=0.030 y.min=0.002 y.max=0.004 z.min=0.022 z.max=0.038
+electrode name=gate x.min=0.006 x.max=0.030 y.min=0.013 y.max=0.015 z.min=0.022 z.max=0.038
+electrode name=gate x.min=0.006 x.max=0.030 y.min=0.024 y.max=0.026 z.min=0.022 z.max=0.038
+electrode name=gate x.min=0.006 x.max=0.030 y.min=0.035 y.max=0.038 z.min=0.022 z.max=0.038
+electrode name=gate x.min=0.006 x.max=0.008 y.min=0.004 y.max=0.035 z.min=0.022 z.max=0.038
+electrode name=gate x.min=0.028 x.max=0.030 y.min=0.004 y.max=0.035 z.min=0.022 z.max=0.038
+
+# =====================================================================
+# 4. DOPING PROFILE (n-type Nanosheet GAAFET)
+# =====================================================================
+# Lightly p-doped channels & substrate
+doping uniform p.type conc=1e15 region=5
+doping uniform p.type conc=1e15 region=6
+doping uniform p.type conc=1e15 region=7
+doping uniform p.type conc=5e16 region=3
+
+# Heavy n+ Source (z = 0.000 to 0.020 um) across all 3 sheets
+doping uniform n.type conc=1e20 x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.033 z.min=0.000 z.max=0.020
+doping gaussian n.type conc=1e20 char=0.0015 x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.033 z.min=0.020 z.max=0.020 dir=z
+
+# Heavy n+ Drain (z = 0.040 to 0.060 um) across all 3 sheets
+doping uniform n.type conc=1e20 x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.033 z.min=0.040 z.max=0.060
+doping gaussian n.type conc=1e20 char=0.0015 x.min=0.010 x.max=0.026 y.min=0.006 y.max=0.033 z.min=0.040 z.max=0.040 dir=z
+
+# =====================================================================
+# 5. PHYSICS MODELS & NUMERICAL SOLVER
+# =====================================================================
+contact name=gate workfunction=4.60
+interface qf=1e9
+
+models conmob fldmob srh auger print temp=300
+method newton trap maxtraps=40 itlimit=80
+output con.band val.band e.field j.electron j.hole
+
+# =====================================================================
+# 6. EQUILIBRIUM STRUCTURE & ID-VGS CHARACTERISTICS
+# =====================================================================
+solve init
+save outf=nanosheet_gaa_eq.str
+
+# Linear Transfer (Vds = 0.05 V)
+solve init
+solve vdrain=0.05
+log outf=ns_gaa_idvgs_lin.log
+solve vgate=0.0 vstep=0.025 vfinal=0.8 name=gate
+log off
+
+# Saturation Transfer (Vds = 0.70 V)
+solve init
+solve name=drain vdrain=0.1 vstep=0.1 vfinal=0.7
+log outf=ns_gaa_idvgs_sat.log
+solve vgate=0.0 vstep=0.025 vfinal=0.8 name=gate
+log off
+
+# Save ON-state structure (Vgs = 0.8 V, Vds = 0.7 V)
+save outf=nanosheet_gaa_on.str
+
+# =====================================================================
+# 7. AUTOMATIC PERFORMANCE METRICS EXTRACTION
+# =====================================================================
+extract init infile="ns_gaa_idvgs_lin.log"
+extract name="Vt_lin_V" (xintercept(maxslope(curve(abs(v."gate"),abs(i."drain")))) - abs(ave(v."drain"))/2.0)
+extract name="Ioff_lin_A" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_lin_A"  y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.8
+extract name="Ion_Ioff_lin" ($"Ion_lin_A" / $"Ioff_lin_A")
+
+extract init infile="ns_gaa_idvgs_sat.log"
+extract name="Vt_sat_V" xintercept(maxslope(curve(abs(v."gate"),abs(i."drain"))))
+extract name="Ioff_sat_A" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.0
+extract name="Ion_sat_A"  y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.8
+extract name="Ion_Ioff_sat" ($"Ion_sat_A" / $"Ioff_sat_A")
+
+extract name="I_s1" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.05
+extract name="I_s2" y.val from curve(abs(v."gate"),abs(i."drain")) where x.val=0.15
+extract name="SS_mV_dec" (1000.0 * (0.15 - 0.05) / log10($"I_s2" / $"I_s1"))
+extract name="DIBL_mV_V" (1000.0 * ($"Vt_lin_V" - $"Vt_sat_V") / (0.70 - 0.05))
+
+
+# =====================================================================
+# 8. ID-VDS SWEEPS FOR VGS = 0.4V, 0.6V, 0.8V
+# =====================================================================
+# Case 1: Vgs = 0.4 V
+solve init
+solve name=gate vgate=0.0 vstep=0.05 vfinal=0.4
+log outf=ns_gaa_idvds_0p4.log
+solve name=drain vdrain=0.0 vstep=0.025 vfinal=0.8
+log off
+
+# Case 2: Vgs = 0.6 V
+solve init
+solve name=gate vgate=0.0 vstep=0.05 vfinal=0.6
+log outf=ns_gaa_idvds_0p6.log
+solve name=drain vdrain=0.0 vstep=0.025 vfinal=0.8
+log off
+
+# Case 3: Vgs = 0.8 V
+solve init
+solve name=gate vgate=0.0 vstep=0.05 vfinal=0.8
+log outf=ns_gaa_idvds_0p8.log
+solve name=drain vdrain=0.0 vstep=0.025 vfinal=0.8
+log off
+
+
+tonyplot3d nanosheet_gaa_eq.str
+tonyplot3d nanosheet_gaa_on.str
+tonyplot ns_gaa_idvgs_lin.log
+tonyplot ns_gaa_idvgs_sat.log
+tonyplot -overlay ns_gaa_idvgs_lin.log ns_gaa_idvgs_sat.log
+tonyplot -overlay ns_gaa_idvds_0p4.log ns_gaa_idvds_0p6.log ns_gaa_idvds_0p8.log
+
+quit
